@@ -70,8 +70,8 @@ $ARGUMENTS = <issue_id>
 ### Step 1.5: 実行期限の確認
 
 agent step の hard deadline は延長されず、到達時点で `verdict_path`
-が未保存なら harness が session を強制終了する（正本: kaji の
-[workflow-authoring.md](https://github.com/apokamo/kaji/blob/v0.23.1/docs/dev/workflow-authoring.md)
+が未公開なら harness が session を強制終了する（正本: kaji の
+[workflow-authoring.md](https://github.com/apokamo/kaji/blob/v0.26.0/docs/dev/workflow-authoring.md)
 § timeout と attempt
 deadline）。正常に前進していても期限切れで進捗が失われないよう、次の規則で残時間を管理する。
 
@@ -127,8 +127,9 @@ deadline）。正常に前進していても期限切れで進捗が失われな
      で始め、完了済み作業（commit
      SHA）、未 commit 差分の概要、実行中だった検証と結果、残作業と次 attempt の開始手順、確認時の残時間を記載し、末尾に
      `status: S` の `---VERDICT---` block を付ける。
-   - その後に同じ `status: S` の verdict を stdout と `verdict_path`
-     へ保存する（artifact 保存前に停止して comment
+   - その後に同じ `status: S` の verdict を stdout に出し、最後に prompt の
+     `kaji verdict publish` で `verdict_path` へ公開する（`verdict_path`
+     を直接書かない。artifact 公開前に停止して comment
      fallback が読まれても許可 status S が解決される）。
    - `S = ABORT` の場合、suggestion に
      `./scripts/kaji run <workflow> [issue_id] --from implement`
@@ -288,8 +289,9 @@ Issue、テスト件数、品質チェック結果、次の `/issue-review-code 
 
 ## Verdict 出力
 
-作業報告 Issue コメント末尾、stdout、最後に `verdict_path` の pure
-YAML へ同じ内容を残す。
+作業報告 Issue コメント末尾、stdout に同じ内容を残し、最後に prompt の
+`kaji verdict publish` で `verdict_path` へ公開する（`verdict_path`
+を直接書かない）。
 
 ```text
 ---VERDICT---

@@ -65,10 +65,12 @@ marker は常に付ける。
 
 ---VERDICT---
 status: <STATUS>
-reason: "(判定理由)"
+reason: |
+  (判定理由)
 evidence: |
   (Vitest、ESLint/Prettier/TypeScript、Pre-Handoff Review の具体的証跡)
-suggestion: "(BACK/ABORT 時の次アクション。不要なら空文字)"
+suggestion: |
+  (BACK/ABORT 時の次アクション。不要なら `suggestion: |` の後を空にする)
 ---END_VERDICT---
 COMMENT_EOF
 )"

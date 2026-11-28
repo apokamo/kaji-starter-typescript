@@ -12,4 +12,9 @@ if [[ "$#" -ge 1 && "$1" == "series-generate" ]]; then
   exec uv run --project tools/kaji --locked --offline \
     python -m kaji_harness.scripts.series_generate "$@"
 fi
+if [[ "$#" -ge 1 && "$1" == "watch-labels" ]]; then
+  shift
+  exec uv run --project tools/kaji --locked --offline \
+    python -m kaji_harness.scripts.watch_labels "$@"
+fi
 exec uv run --project tools/kaji --locked --offline kaji "$@"

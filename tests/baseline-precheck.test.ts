@@ -351,6 +351,9 @@ exit ${options?.runExitCode ?? 0}
   execFileSync("git", ["worktree", "remove", mainWorktree], {
     cwd: worktree,
   });
+  execFileSync("git", ["update-ref", "refs/remotes/origin/main", "main"], {
+    cwd: worktree,
+  });
   const verdictPath = path.join(
     worktree,
     ".kaji-artifacts/baseline/verdict.yaml",
@@ -364,6 +367,7 @@ exit ${options?.runExitCode ?? 0}
       KAJI_ISSUE_ID: "391",
       KAJI_BRANCH_NAME: "feat/391",
       KAJI_DEFAULT_BRANCH: "main",
+      KAJI_GIT_REMOTE: "origin",
       KAJI_PROVIDER_TYPE: "github",
       KAJI_WORKTREE_DIR: worktree,
       KAJI_VERDICT_PATH: verdictPath,
@@ -415,6 +419,72 @@ test(
         "utf8",
       ).split("\n"),
     ).toContain("--commit");
+  },
+);
+
+test(
+  "judges implementation commits against the remote default branch, not a stale local one",
+  { tags: ["medium"] },
+  () => {
+    const fixture = createBaselineFixture();
+    const run = (...arguments_: string[]): string =>
+      execFileSync("git", arguments_, {
+        cwd: fixture.worktree,
+        encoding: "utf8",
+      }).trim();
+    // origin/main has a commit that the local main lacks; the feature branch
+    // starts from origin/main, as issue-start creates it.
+    const staleLocalMain = run("rev-parse", "main~1");
+    run("rebase", "--onto", "origin/main", staleLocalMain, "feat/391");
+    run("branch", "-f", "main", staleLocalMain);
+
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve("scripts/baseline-precheck.ts")],
+      {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        env: fixture.environment,
+      },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(fixture.verdictPath, "utf8")).toContain("status: PASS");
+  },
+);
+
+test(
+  "aborts when the remote default branch ref cannot be resolved",
+  { tags: ["medium"] },
+  () => {
+    const fixture = createBaselineFixture();
+    fixture.environment.KAJI_GIT_REMOTE = "upstream";
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve("scripts/baseline-precheck.ts")],
+      {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        env: fixture.environment,
+      },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    const verdict = readFileSync(fixture.verdictPath, "utf8");
+    expect(verdict).toContain("status: ABORT");
+    expect(verdict).toContain("stop_reason=baseline_base_ref_unresolvable");
+    expect(verdict).toContain("base_ref=upstream/main");
+    expect(
+      JSON.parse(
+        readFileSync(
+          path.join(fixture.worktree, ".kaji-artifacts/baseline/baseline.json"),
+          "utf8",
+        ),
+      ),
+    ).toMatchObject({
+      status: "invalid",
+      stopReason: "baseline_base_ref_unresolvable",
+    });
   },
 );
 

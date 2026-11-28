@@ -16,7 +16,46 @@ external side effects first, and save the verdict last; `issue-implement` Step
 1.5 owns the pre-deadline checkpoint, and `issue-design` / `issue-review-design`
 own the long-running acceptance placement rule.
 
-Every skill used by a Codex step needs `.agents/skills/<skill>/SKILL.md`;
-`kaji run` and `kaji validate` preflight reject a missing link. Keep one
-`.agents/skills/<skill>` symlink per `.claude/skills/<skill>` directory, which
-`make verify-static` enforces.
+Agent steps never write `verdict_path` directly. They post the work report
+first, print the `---VERDICT---` block, and publish the verdict last with the
+`kaji verdict publish` command shown in the prompt, which validates it and
+writes it atomically.
+
+Diff ranges, the issue-start worktree base, and the baseline implementation
+check use `<git_remote>/<default_branch>` (from `provider.github.git_remote` and
+`provider.github.default_branch`, `origin/main` by default), never the local
+default branch, which can lag behind the remote.
+
+Temporary files go under `[skill_tmp_dir]`, resolved once with
+`.claude/skills/_shared/skill-tmp-resolve.md`; skills never write fixed names
+under the shared `/tmp`.
+
+Every skill used by a Codex step needs `.agents/skills/<skill>/SKILL.md`
+somewhere between the step workdir and the Git repository root (normally the
+root `.agents/skills/`); `kaji run` and `kaji validate` preflight reject a
+missing link. Keep one `.agents/skills/<skill>` symlink per
+`.claude/skills/<skill>` directory, which `make verify-static` enforces.
+
+## Verdict markers
+
+Judgment comments carry a first-line marker
+`<!-- kaji-verdict: step=<step> status=<STATUS> -->`, added by
+`./scripts/kaji issue comment --verdict-step <step> --verdict-status <STATUS>`.
+`./scripts/kaji issue resolve-verdict` and the runner's comment fallback use it
+to identify the producing step, so a producer attaches it for every status,
+including PASS.
+
+- Producers: `issue-review-ready`, `issue-fix-ready`, `issue-design`,
+  `issue-review-design`, `issue-fix-design`, `issue-verify-design`,
+  `issue-implement`, `issue-review-code`, `issue-fix-code`, `issue-verify-code`,
+  `i-dev-final-check`, `i-doc-update`, `i-doc-review`, `i-doc-fix`,
+  `i-doc-verify`, `i-doc-final-check`, `issue-start`, and `issue-close`.
+- `issue-start` and `issue-close` post their report only on success, so they
+  always pass `--verdict-status PASS`; on ABORT they post no comment and print
+  the verdict to stdout.
+- `issue-fix-ready` also consumes the review-ready judgment. It selects only the
+  latest comment whose first line starts with
+  `<!-- kaji-verdict: step=review-ready ` and validates the whole line with the
+  marker grammar, rejecting duplicate meta keys. A missing marker, a malformed
+  latest marker, or a latest status other than RETRY is ABORT; it never falls
+  back to an older RETRY or to heading search.

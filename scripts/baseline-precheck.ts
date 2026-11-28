@@ -24,6 +24,7 @@ const environmentSchema = z.object({
   KAJI_ISSUE_ID: z.string().min(1),
   KAJI_BRANCH_NAME: z.string().min(1),
   KAJI_DEFAULT_BRANCH: z.string().min(1),
+  KAJI_GIT_REMOTE: z.string().min(1).default("origin"),
   KAJI_PROVIDER_TYPE: z.literal("github"),
   KAJI_WORKTREE_DIR: z.string().min(1),
   KAJI_VERDICT_PATH: z.string().min(1),
@@ -124,17 +125,81 @@ function validateArtifact(
   );
 }
 
+function recordInvalidGuard(
+  environment: z.infer<typeof environmentSchema>,
+  worktree: string,
+  artifactPath: string,
+  stopReason: string,
+  detail?: string,
+): void {
+  const artifact = BaselineArtifactSchema.parse({
+    schemaVersion: 1,
+    issueId: environment.KAJI_ISSUE_ID,
+    branch: environment.KAJI_BRANCH_NAME,
+    measuredCommit: git(worktree, "rev-parse", "HEAD"),
+    measuredAt: new Date().toISOString(),
+    runner: "vitest",
+    command: ["baseline-guard"],
+    exitCode: -1,
+    summary: {
+      total: 0,
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      todo: 0,
+    },
+    status: "invalid",
+    stopReason,
+    failures: [],
+  });
+  atomicWrite(artifactPath, `${JSON.stringify(artifact, null, 2)}\n`);
+  const yaml = verdictYaml(
+    "ABORT",
+    "TypeScript baseline is invalid",
+    `status=invalid; total=0; failed=0; stop_reason=${stopReason}${detail === undefined ? "" : `\n${detail}`}`,
+  );
+  postBaselineComment(environment, worktree, yaml);
+  writeVerdict(environment.KAJI_VERDICT_PATH, yaml);
+}
+
 function measureBaseline(
   environment: z.infer<typeof environmentSchema>,
   worktree: string,
   artifactPath: string,
 ): void {
+  // Judge implementation commits against the remote-side default branch: the
+  // local default branch can lag behind the remote, which would count commits
+  // merged outside kaji as implementation.
+  const baseRef = `${environment.KAJI_GIT_REMOTE}/${environment.KAJI_DEFAULT_BRANCH}`;
+  const baseRefResolves =
+    spawnSync(
+      "git",
+      [
+        "-C",
+        worktree,
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        `${baseRef}^{commit}`,
+      ],
+      { encoding: "utf8" },
+    ).status === 0;
+  if (!baseRefResolves) {
+    recordInvalidGuard(
+      environment,
+      worktree,
+      artifactPath,
+      "baseline_base_ref_unresolvable",
+      `base_ref=${baseRef} does not resolve to a commit`,
+    );
+    return;
+  }
   try {
     const implementationPaths = git(
       worktree,
       "diff",
       "--name-only",
-      `${environment.KAJI_DEFAULT_BRANCH}...HEAD`,
+      `${baseRef}...HEAD`,
     )
       .split("\n")
       .filter((filename) => filename !== "")
@@ -160,34 +225,7 @@ function measureBaseline(
       nodeModulesPresent: existsSync(path.join(worktree, "node_modules")),
     });
   } catch {
-    const artifact = BaselineArtifactSchema.parse({
-      schemaVersion: 1,
-      issueId: environment.KAJI_ISSUE_ID,
-      branch: environment.KAJI_BRANCH_NAME,
-      measuredCommit: git(worktree, "rev-parse", "HEAD"),
-      measuredAt: new Date().toISOString(),
-      runner: "vitest",
-      command: ["baseline-guard"],
-      exitCode: -1,
-      summary: {
-        total: 0,
-        passed: 0,
-        failed: 0,
-        skipped: 0,
-        todo: 0,
-      },
-      status: "invalid",
-      stopReason: "guard_failed",
-      failures: [],
-    });
-    atomicWrite(artifactPath, `${JSON.stringify(artifact, null, 2)}\n`);
-    const yaml = verdictYaml(
-      "ABORT",
-      "TypeScript baseline is invalid",
-      "status=invalid; total=0; failed=0; stop_reason=guard_failed",
-    );
-    postBaselineComment(environment, worktree, yaml);
-    writeVerdict(environment.KAJI_VERDICT_PATH, yaml);
+    recordInvalidGuard(environment, worktree, artifactPath, "guard_failed");
     return;
   }
 

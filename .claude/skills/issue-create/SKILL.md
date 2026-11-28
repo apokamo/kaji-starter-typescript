@@ -35,7 +35,8 @@ $ARGUMENTS = <title> [type] [description]
 
 ## type → ラベル マッピング
 
-> **参照**: `scripts/setup_labels.sh`（template が作成する GitHub labels）
+> **参照**: `scripts/setup-labels.ts`（`npm run setup-labels` で作成する GitHub
+> labels。表と script の label 集合は `make verify-static` が照合する）
 
 | type       | ラベル          | 用途               |
 | ---------- | --------------- | ------------------ |
@@ -122,6 +123,9 @@ feat のユースケース、bug の OB/EB、refactor の測定指標、docs の
   を置く。workflow を RETRY して環境非依存で同じ結果を得られない merge 後・実機適用後・外部応答後の確認だけをここへ分離する
 - 事後確認がなければ同サブセクションは `- なし`
   とし、未チェックの placeholder を残さない
+- 事後確認を書くときは、確認項目の後に `#### 確認できる時期`
+  を添えて確認がいつできるかを書く。書式の正本は
+  [`workflow-completion-criteria.md` § Verification timing format](../../../docs/dev/workflow-completion-criteria.md#verification-timing-format)
 - 分類の正本は `docs/dev/workflow-completion-criteria.md` §
   workflow 内完了条件と事後確認の分離
 

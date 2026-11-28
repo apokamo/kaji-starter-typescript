@@ -31,6 +31,7 @@
     "format:write": "prettier --write .",
     "lint": "eslint .",
     "set-agent": "node scripts/set-agent.ts",
+    "setup-labels": "node scripts/setup-labels.ts",
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:small": "vitest run --tags-filter small",

@@ -197,3 +197,78 @@ export function verifyTemplateIdentity(
     throw new Error("Template identity is only partially customized");
   }
 }
+
+const LABEL_SETUP_REFERENCE = /^> \*\*参照\*\*: `([^`]+)`/m;
+const CODE_CELL = /^`([^`]+)`$/;
+
+/**
+ * Read every data row of the issue-create mapping table. Each row must have a
+ * backticked type cell and a backticked label cell; any other row is rejected
+ * so that no row can drop out of the label comparison.
+ */
+function readMappingLabels(section: string): string[] {
+  const rows = section
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("|"));
+  if (rows.length < 3) {
+    throw new Error("issue-create mapping table has no data rows");
+  }
+  return rows.slice(2).map((row) => {
+    const cells = row
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+    const type = CODE_CELL.exec(cells[0] ?? "")?.[1];
+    const label = CODE_CELL.exec(cells[1] ?? "")?.[1];
+    if (type === undefined || label === undefined) {
+      throw new Error(`Unparseable issue-create mapping row: ${row}`);
+    }
+    return label;
+  });
+}
+
+/**
+ * Tie issue-create's label setup reference to the script whose label list is
+ * compared: the reference must name `labelScript.path`, that file must exist,
+ * and every label in the mapping table must equal the script's label set.
+ */
+export function verifyLabelSetupContract(
+  issueCreateSkill: string,
+  pathExists: (filename: string) => boolean,
+  labelScript: { path: string; labels: readonly string[] },
+): void {
+  const reference = LABEL_SETUP_REFERENCE.exec(issueCreateSkill)?.[1];
+  if (reference === undefined) {
+    throw new Error("issue-create does not reference a label setup script");
+  }
+  if (!pathExists(reference)) {
+    throw new Error(
+      `Label setup script referenced by issue-create is missing: ${reference}`,
+    );
+  }
+  if (reference !== labelScript.path) {
+    throw new Error(
+      `issue-create references ${reference}, but the labels come from ${labelScript.path}`,
+    );
+  }
+  const start = issueCreateSkill.indexOf("## type → ラベル マッピング");
+  if (start === -1) {
+    throw new Error("issue-create has no type → label mapping table");
+  }
+  const end = issueCreateSkill.indexOf("\n## ", start + 1);
+  const section = issueCreateSkill.slice(start, end === -1 ? undefined : end);
+  const mapped = readMappingLabels(section);
+  const expected = [...new Set(mapped)].sort();
+  const actual = [...new Set(labelScript.labels)].sort();
+  if (
+    mapped.length === 0 ||
+    expected.length !== actual.length ||
+    expected.some((label, index) => label !== actual[index])
+  ) {
+    throw new Error(
+      `Label setup script and issue-create mapping differ: script=${actual.join(",")} mapping=${expected.join(",")}`,
+    );
+  }
+}

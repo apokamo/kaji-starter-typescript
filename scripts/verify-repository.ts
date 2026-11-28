@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { parse } from "yaml";
@@ -8,11 +8,13 @@ import {
   verifyActionReferences,
   verifyAgentSkillSymlink,
   verifyConsumerText,
+  verifyLabelSetupContract,
   verifyPackagePolicy,
   verifyPythonToolchain,
   verifySkillMetadata,
   verifyTemplateIdentity,
 } from "./verify-static.ts";
+import { LABEL_SETUP_SCRIPT, WORKFLOW_LABELS } from "./setup-labels.ts";
 
 function readJson(filename: string): unknown {
   return JSON.parse(readFileSync(filename, "utf8"));
@@ -96,6 +98,14 @@ for (const name of readdirSync(".claude/skills")) {
     if (name !== "_shared") throw error;
   }
 }
+verifyLabelSetupContract(
+  readFileSync(".claude/skills/issue-create/SKILL.md", "utf8"),
+  existsSync,
+  {
+    path: LABEL_SETUP_SCRIPT,
+    labels: WORKFLOW_LABELS.map((label) => label.name),
+  },
+);
 const consumerRoots = [
   "README.md",
   "README.ja.md",

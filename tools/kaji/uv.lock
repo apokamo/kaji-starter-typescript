@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.13.*"
 
 [[package]]
@@ -28,8 +28,8 @@ wheels = [
 
 [[package]]
 name = "kaji"
-version = "0.23.1"
-source = { git = "https://github.com/apokamo/kaji.git?tag=v0.23.1#684ccd1ba5137d81b748b9cf29adb1c93e0ac386" }
+version = "0.26.0"
+source = { git = "https://github.com/apokamo/kaji.git?tag=v0.26.0#7cad34fcca58b8b65c7a07630d711225112c7617" }
 dependencies = [
     { name = "jq" },
     { name = "pydantic" },
@@ -104,7 +104,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "kaji", git = "https://github.com/apokamo/kaji.git?tag=v0.23.1" }]
+requires-dist = [{ name = "kaji", git = "https://github.com/apokamo/kaji.git?tag=v0.26.0" }]
 
 [[package]]
 name = "typing-extensions"

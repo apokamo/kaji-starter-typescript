@@ -147,8 +147,19 @@ $ARGUMENTS = <issue_id>
 
 ### Step 3: 確認結果のコメント
 
+**verdict マーカーの無条件付与（必須）**: 判定コメントには **常に**
+`--verdict-step verify-code --verdict-status <STATUS>` を付ける。`<STATUS>`
+は本 skill が「Verdict 出力」で返す status（`PASS` / `RETRY` /
+`ABORT`）に置き換える。CLI が body 1 行目に
+`<!-- kaji-verdict: step=verify-code status=<STATUS> -->`
+を付け、`./scripts/kaji issue resolve-verdict --step verify-code`
+と runner の comment
+fallback はこの marker で発行元 step を特定する。PASS でも省略しない（条件付きの付与は禁止。[docs/dev/shared-skill-rules.md § Verdict markers](../../../docs/dev/shared-skill-rules.md#verdict-markers)）。投稿前に判定を確定してから status を決める。
+
 ```bash
-./scripts/kaji issue comment [issue_id] --commit --body-file - <<'EOF'
+./scripts/kaji issue comment [issue_id] --commit \
+  --verdict-step verify-code --verdict-status <STATUS> \
+  --body-file - <<'EOF'
 # コード修正確認結果
 
 ## 修正項目の確認

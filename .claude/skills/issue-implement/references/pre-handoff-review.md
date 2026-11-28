@@ -6,8 +6,8 @@
 
 この reference は `/issue-implement` Step 8.5（`/issue-review-code`
 への handoff 直前）に「設計書整合・テスト証跡・Scope 混在・auto-close 規約」を第三者視点で検査する。Step
-8（コミット）の後に配置されるため、入力に必要な `git diff main...HEAD`
-と対象 commit
+8（コミット）の後に配置されるため、入力に必要な
+`git diff [git_remote]/[default_branch]...HEAD` と対象 commit
 hash がいずれも取得可能である。**重複チェックリストは作成しない**。`/issue-review-code`
 SKILL.md を rubric の単一情報源として参照しつつ、capability に応じて subagent /
 self-check に分岐する。
@@ -32,7 +32,7 @@ context には依存しない）。
 
 1. main session が以下を **事前取得**
    する（subagent は Bash を持たないため、テキストとして prompt 注入する）:
-   - `git diff main...HEAD` の全文
+   - `git diff [git_remote]/[default_branch]...HEAD` の全文
    - 直近 `Vitest` の出力（Step 7 を `make check`
      で実行した場合はその出力の Vitest 部分、7a /
      7b へ分離実行した場合は 7b の出力）
@@ -67,7 +67,7 @@ context には依存しない）。
    ## Diff
 
    ```
-   (git diff main...HEAD の全文)
+   (git diff [git_remote]/[default_branch]...HEAD の全文)
    ```
 
    ## Test Output
@@ -118,12 +118,12 @@ workflow の正式 verdict ではない。
 | verdict 行が出力されない / parse 不能 | subagent が `maxTurns` 打ち切り等で `Pre-Handoff Review Verdict` セクション、または `Yes` / `No` / `With fixes` のいずれも返さなかった場合。**一度だけ** 経路 B（self-check）に fallback して再実行する。経路情報は `self-check (subagent unparseable, fallback)` と明記。fallback でも parse 不能なら main session 出力の全文を Issue コメントに転記し verdict 欄を `No`（修正必須）扱いとして次のループに進める。**無限再起動を避けるため、subagent 経路への再 fallback はしない** |
 
 > **`--amend` を採る理由**: 実装を単一の実装コミット（Issue
-> type に対応する prefix）に保ち、ループのたびに `git diff main...HEAD`
-> と対象 commit
+> type に対応する prefix）に保ち、ループのたびに
+> `git diff [git_remote]/[default_branch]...HEAD` と対象 commit
 > hash が「修正反映後の現在状態」を表すようにする。worktree は未 push の feature
 > branch なので amend は安全。**`--amend` 前の `git add` 必須**:
 > amend はデフォルトで index の内容を使うため、修正を `git add`
-> でステージしないと amend 後のコミットに反映されず、`git diff main...HEAD`
+> でステージしないと amend 後のコミットに反映されず、`git diff [git_remote]/[default_branch]...HEAD`
 > と対象 commit hash が修正前を指したまま同じ指摘が再発する。
 
 **ループ制限**: `With fixes` / `No` を 3 回連続で返した場合は abort せず、main
