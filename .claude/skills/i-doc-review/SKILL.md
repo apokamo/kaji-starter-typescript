@@ -95,7 +95,9 @@ cd [worktree_dir] && node scripts/check-doc-links.ts
 
 ### Step 4: 結果を Issue にコメント
 
-Must Fix / Should Fix を整理して Issue にコメントする。
+Must Fix / Should Fix を整理して Issue にコメントする。`RETRY` の場合は Must
+Fix を `指摘 N` の行にした残件表（[_shared/rebuttal.md](../_shared/rebuttal.md)
+§ 1.2）を必ず載せる。次の `i-doc-fix` はこの表だけを入力にする。
 
 **verdict マーカーの無条件付与（必須）**: 判定コメントには **常に**
 `--verdict-step doc-review --verdict-status <STATUS>` を付ける。`<STATUS>`
@@ -119,7 +121,15 @@ fallback はこの marker で発行元 step を特定する。PASS でも省略�
 
 ## 指摘事項 (Must Fix)
 
-- [ ] **[対象ファイル:行]**: (指摘内容と根拠)
+- [ ] **指摘 1 — [対象ファイル:行]**: (指摘内容と根拠)
+
+## 残件表
+
+<!-- Changes Requested（RETRY）の場合は必ず載せる。Must Fix の各項目を `指摘 N` の 1 行にし、次の修正側はこの表だけを入力にする（_shared/rebuttal.md § 1.2） -->
+
+| ID | 要旨 | 根拠 | 由来 |
+|----|------|------|------|
+| 指摘 1 | (求める修正) | (path:行 と commit SHA) | `初回` |
 
 ## 改善提案 (Should Fix)
 

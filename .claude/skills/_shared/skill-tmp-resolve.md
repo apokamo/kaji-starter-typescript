@@ -9,7 +9,7 @@ skill の手順で一時ファイル（Issue 本文の編集用ファイル、fo
 | 手動起動（`KAJI_TMP_DIR` 未設定）         | default branch の checkout の `tmp/kaji/[issue_id]/manual-XXXXXX/`（`mktemp -d` で毎回新規作成） |
 
 正本: kaji 本体の
-[`docs/dev/skill-authoring.md`](https://github.com/apokamo/kaji/blob/v0.26.0/docs/dev/skill-authoring.md)
+[`docs/dev/skill-authoring.md`](https://github.com/apokamo/kaji/blob/v0.27.0/docs/dev/skill-authoring.md)
 § `KAJI_TMP_DIR`
 
 ## 手順

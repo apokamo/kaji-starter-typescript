@@ -36,6 +36,19 @@ root `.agents/skills/`); `kaji run` and `kaji validate` preflight reject a
 missing link. Keep one `.agents/skills/<skill>` symlink per
 `.claude/skills/<skill>` directory, which `make verify-static` enforces.
 
+Review cycles share one rebuttal contract, `.claude/skills/_shared/rebuttal.md`.
+Fix skills (`issue-fix-ready`, `issue-fix-design`, `issue-fix-code`,
+`i-doc-fix`, `pr-fix`) answer every row of the latest RETRY report's
+remaining-items table with a disposition table (`同意` or `反論`) and the
+before/after versions. Verify skills and re-reviews judge each row with the
+shared result categories, and their new findings are limited to regressions
+introduced by the fix: `issue-verify-code` only records them, the other verify
+skills include them in the verdict. Findings unrelated to both the earlier
+findings and the fix are reported, not judged. From the second `BACK` on,
+`i-dev-final-check` and `i-doc-final-check` limit the reasons they may send work
+back for, and `issue-design`, `issue-implement`, and `i-doc-update` answer a
+final-check send-back with a disposition table.
+
 ## Verdict markers
 
 Judgment comments carry a first-line marker
