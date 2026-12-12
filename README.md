@@ -16,6 +16,17 @@ workflows, typed linting, Vitest S/M/L tests, coverage, and reproducible tools.
 6. After `gh auth login`, run `npm run setup-labels` once. GitHub labels are not
    copied by **Use this template**, and `issue-create` files Issues with the
    `type:*` labels this command creates. Re-running it is safe.
+7. Optionally set `[output] language` in `.kaji/config.toml` (default `en`) to
+   the language agents should write Issue comments, PR text, and design
+   documents in, for example `ja`.
+
+Agent instructions live only in `AGENTS.md`. Claude Code reads `AGENTS.md` from
+v2.1.277 (v2.1.281 for some sessions, such as Amazon Bedrock or telemetry
+disabled). With the default Project instructions setting
+(`claude-md-or-agents-md`) it does not read `AGENTS.md` when a `CLAUDE.md`
+exists in the working folder or above, so do not add one (or choose
+`claude-md-and-agents-md` in `/config`). See kaji's
+[Prerequisites](https://github.com/apokamo/kaji/blob/v0.29.0/README.md#prerequisites).
 
 The pristine `starter-app` identity is valid and immediately runnable:
 

@@ -22,15 +22,15 @@ const LABEL_NAMES = WORKFLOW_LABELS.map((label) => label.name);
 const SCRIPT = { path: LABEL_SETUP_SCRIPT, labels: LABEL_NAMES };
 const SKILL = `# Issue Create
 
-## type → ラベル マッピング
+## type → label mapping
 
-> **参照**: \`scripts/setup-labels.ts\`（GitHub labels）
+> **Reference**: \`scripts/setup-labels.ts\` (GitHub labels)
 
-| type | ラベル | 用途 |
+| type | Label | Use |
 | ---- | ------ | ---- |
 ${LABEL_NAMES.map((name) => `| \`${name.slice(5)}\` | \`${name}\` | x |`).join("\n")}
 
-## 実行手順
+## Steps
 `;
 
 test(
@@ -84,7 +84,7 @@ test(
     );
     expect(() =>
       verifyLabelSetupContract(
-        SKILL.replace(/^> \*\*参照\*\*.*$/m, ""),
+        SKILL.replace(/^> \*\*Reference\*\*.*$/m, ""),
         () => true,
         SCRIPT,
       ),
@@ -104,15 +104,15 @@ test(
   { tags: ["small"] },
   () => {
     const extraRow = SKILL.replace(
-      "\n\n## 実行手順",
-      "\n| `ci` | `type:ci` | x |\n\n## 実行手順",
+      "\n\n## Steps",
+      "\n| `ci` | `type:ci` | x |\n\n## Steps",
     );
     expect(() =>
       verifyLabelSetupContract(extraRow, () => true, SCRIPT),
     ).toThrow(/differ/);
     const untypedRow = SKILL.replace(
-      "\n\n## 実行手順",
-      "\n| `other` | `bug` | x |\n\n## 実行手順",
+      "\n\n## Steps",
+      "\n| `other` | `bug` | x |\n\n## Steps",
     );
     expect(() =>
       verifyLabelSetupContract(untypedRow, () => true, SCRIPT),
@@ -124,7 +124,7 @@ test(
     ]) {
       expect(() =>
         verifyLabelSetupContract(
-          SKILL.replace("\n\n## 実行手順", `\n${plainRow}\n\n## 実行手順`),
+          SKILL.replace("\n\n## Steps", `\n${plainRow}\n\n## Steps`),
           () => true,
           SCRIPT,
         ),

@@ -110,7 +110,6 @@ const consumerRoots = [
   "README.md",
   "README.ja.md",
   "AGENTS.md",
-  "CLAUDE.md",
   "docs",
   ".claude/skills",
 ];

@@ -1,58 +1,63 @@
 ---
-description: イシュー着手時に使用。worktreeで分離された開発環境を構築し、Issue本文にメタ情報を追記する
+description:
+  Use when starting work on an Issue. Sets up an isolated development
+  environment in a worktree and adds metadata to the Issue body
 name: issue-start
 ---
 
 # Issue Start
 
-イシュー対応を開始するためのworktreeをセットアップし、Issue本文にメタ情報を追記します。
+Sets up the worktree for starting work on an Issue and adds metadata to the
+Issue body.
 
-## いつ使うか
+Write human-readable output in the output language: follow
+[_shared/output-language.md](../_shared/output-language.md).
 
-| タイミング                                | このスキルを使用 |
-| ----------------------------------------- | ---------------- |
-| コード/ドキュメント変更を伴うイシュー着手 | ✅ 必須          |
-| 設計のみ（ファイル変更なし）              | ⚠️ 任意          |
-| 調査・リサーチのみ                        | ❌ 不要          |
+## When to use
 
-**重要**: PRを作成する際やイシュー対応でコミットが必要な場合、`git branch`
-ではなくこのスキルを使用してください。
+| Timing                                         | Use this skill |
+| ---------------------------------------------- | -------------- |
+| Starting an Issue with code / document changes | ✅ Required    |
+| Design only (no file changes)                  | ⚠️ Optional    |
+| Investigation / research only                  | ❌ Not needed  |
 
-## 引数
+**Important**: when you create a PR or need commits for an Issue, use this skill
+instead of `git branch`.
+
+## Arguments
 
 ```
 $ARGUMENTS = <issue_id>
 ```
 
-- `issue_id` (必須): Issue番号 (例: 247 / `gh:153`)
+- `issue_id` (required): Issue number (for example 247 / `gh:153`)
 
-第 2 引数は **廃止** されています。ブランチ prefix は
-`./scripts/kaji issue context` が返す `branch_prefix`（`type:*` ラベル → `chore`
-fallback の優先順）から自動決定します。
+The second argument is **removed**. The branch prefix is decided automatically
+from `branch_prefix` returned by `./scripts/kaji issue context` (priority:
+`type:*` label → `chore` fallback).
 
-## 命名規則
+## Naming rules
 
-`./scripts/kaji issue context <issue_id>`
-の出力（kaji 側の解決結果が正本）から取得する `branch_name` / `worktree_dir`
-をそのまま使います。
+Use `branch_name` / `worktree_dir` as they are, taken from the output of
+`./scripts/kaji issue context <issue_id>` (the kaji-side resolution is the
+source of truth).
 
-- **ブランチ名**: `<branch_prefix>/<issue_id>` (例: `fix/247`)
-- **ディレクトリ**: `<repo_root>/../kaji-<branch_prefix>-<issue_id>` (例:
+- **Branch name**: `<branch_prefix>/<issue_id>` (for example `fix/247`)
+- **Directory**: `<repo_root>/../kaji-<branch_prefix>-<issue_id>` (for example
   `../kaji-fix-247`)
 
-## 実行手順
+## Steps
 
-### Step 0: 引数の検査
+### Step 0: Check the arguments
 
-`$ARGUMENTS` から `issue_id` を取得してください。第 2 引数（旧
-`prefix`）が渡された場合は **ABORT**
-verdict を出して停止し、廃止アナウンスをユーザに返してください（`type:*`
-ラベルからの自動導出に一本化されているため）。
+Get `issue_id` from `$ARGUMENTS`. If a second argument (the old `prefix`) is
+passed, output an **ABORT** verdict, stop, and tell the user it was removed (the
+prefix is now derived only from the `type:*` label).
 
-### Step 1: context 正本の取得
+### Step 1: Get the context source of truth
 
-system `jq` バイナリ依存を持ち込まないため、`./scripts/kaji issue context` の
-`-q` を使う:
+To avoid depending on a system `jq` binary, use `-q` of
+`./scripts/kaji issue context`:
 
 ```bash
 PREFIX=$(./scripts/kaji issue context [issue_id] -q '.branch_prefix')
@@ -62,18 +67,19 @@ REMOTE=$(./scripts/kaji issue context [issue_id] -q '.git_remote')
 BASE=$(./scripts/kaji issue context [issue_id] -q '.default_branch')
 ```
 
-`worktree_dir` は絶対パスで返ります。`git_remote` / `default_branch`
-は provider 設定（`provider.<type>.git_remote` /
-`provider.<type>.default_branch`）から解決された値です。以降の手順では上記 5 変数を使います。
+`worktree_dir` is returned as an absolute path. `git_remote` / `default_branch`
+are the values resolved from the provider settings (`provider.<type>.git_remote`
+/ `provider.<type>.default_branch`). The steps below use these 5 variables.
 
-### Step 2: ブランチとWorktreeの作成
+### Step 2: Create the branch and the worktree
 
-worktree の基点は **fetch した直後の
-`$REMOTE/$BASE`**（PR の base である remote 側の default branch）。ローカルの
-`$BASE` は remote のキャッシュにすぎず、kaji の外（GitHub
-UI での merge、別 machine の push 等）で remote が進んでいると古いため、基点にしない。
+The base of the worktree is **`$REMOTE/$BASE` right after the fetch** (the
+remote default branch, which is the base of the PR). The local `$BASE` is only a
+cache of the remote; when the remote moved outside kaji (a merge in the GitHub
+UI, a push from another machine, and so on) it is stale, so it is not used as
+the base.
 
-メインリポジトリのルートから、次の block をそのまま 1 回で実行:
+From the root of the main repository, run the following block as is, once:
 
 ```bash
 # kaji-issue-start-worktree
@@ -85,52 +91,56 @@ TRACKING=$(git -C "$MAIN_REPO" rev-parse --verify --quiet "refs/remotes/$REMOTE/
 git -C "$MAIN_REPO" worktree add --no-track -b "$BRANCH" "$WT" "$REMOTE/$BASE"
 ```
 
-- **fetch → 照合 → 作成の順を崩さない**。`FETCH_HEAD` との照合は、fetch
-  refspec が `$REMOTE/$BASE` を更新しない設定（非標準の
-  `remote.<name>.fetch`）で古い remote-tracking ref から作ることを防ぐ。
-- `--no-track`: 新しい branch に upstream を設定しない（現行どおり。upstream は
-  `/i-pr` の `git push -u [git_remote] HEAD` で設定する）。`$REMOTE/$BASE`
-  を upstream にすると、素の `git push` が default branch へ向かいうる。
-- ローカルの `$BASE` は更新しない（main checkout は作業中でありうる）。追随は
-  `/issue-close` の `git pull` か保守者の操作に任せる。
-- **block が非ゼロで終了した場合（fetch 失敗、`$REMOTE/$BASE`
-  未解決・不一致、worktree 作成失敗）は ABORT**: ローカルの `$BASE`
-  など古い基点で再試行・続行せず、以降の Step を実行しない。verdict の evidence に失敗したコマンド・終了コード・stderr を書いて stdout に出力し、終了する。worktree 作成前に止まるため半端な branch
-  / worktree は残らず、原因を解消した後の再実行は安全。
+- **Keep the order fetch → compare → create.** Comparing with `FETCH_HEAD`
+  prevents creating the worktree from a stale remote-tracking ref when the fetch
+  refspec does not update `$REMOTE/$BASE` (a non-standard
+  `remote.<name>.fetch`).
+- `--no-track`: do not set an upstream on the new branch (as before; `/i-pr`
+  sets the upstream with `git push -u [git_remote] HEAD`). With `$REMOTE/$BASE`
+  as the upstream, a plain `git push` could go to the default branch.
+- Do not update the local `$BASE` (the main checkout may be in use). Leave
+  following the remote to `git pull` in `/issue-close` or to the maintainer.
+- **If the block exits non-zero (fetch failure, `$REMOTE/$BASE` unresolved or
+  mismatched, worktree creation failure), ABORT**: do not retry or continue from
+  a stale base such as the local `$BASE`, and do not run the later steps. Write
+  the failed command, its exit code, and stderr into the verdict evidence, print
+  it to stdout, and end. It stops before the worktree is created, so no
+  half-made branch / worktree is left, and rerunning after fixing the cause is
+  safe.
 
-成功したら、完了報告用に基点の SHA と、ローカル `$BASE`
-にある未 push の commit 数を取得する:
+On success, get the base SHA and the number of unpushed commits on the local
+`$BASE` for the completion report:
 
 ```bash
 BASE_SHA=$(git -C "$MAIN_REPO" rev-parse --short "$REMOTE/$BASE")
 LOCAL_AHEAD=$(git -C "$MAIN_REPO" rev-list --count "$REMOTE/$BASE..refs/heads/$BASE" 2>/dev/null || echo 0)
 ```
 
-`LOCAL_AHEAD` が 0 でない場合、ローカル `$BASE` の未 push commit は基点に
-**含まれない**（PR の base は remote 側のため）。停止はせず、Step
-5 の完了報告に注意として記載する。
+If `LOCAL_AHEAD` is not 0, the unpushed commits on the local `$BASE` are **not
+included** in the base (the PR base is the remote side). Do not stop; note it in
+the completion report of Step 5.
 
-### Step 2.5: worktree-local setup
+### Step 2.5: Worktree-local setup
 
-対象 worktree 内で Node と kaji の依存を setup する:
+Set up the Node and kaji dependencies inside the target worktree:
 
 ```bash
 cd "$WT" && make setup
 ```
 
-`node_modules`、`tools/kaji/.venv`、`.tools`
-は worktree ごとに作成し、main や別 worktree への symlink を作らない。これにより baseline と
-`make check` が offline で実行可能になる。
+Create `node_modules`, `tools/kaji/.venv`, and `.tools` per worktree, and do not
+symlink them to main or to another worktree. This lets baseline and `make check`
+run offline.
 
-### Step 2.6: config overlay (`.kaji/config.local.toml`) シンボリックリンク作成
+### Step 2.6: Create the config overlay (`.kaji/config.local.toml`) symlink
 
-`.kaji/config.local.toml` は gitignored のため `git worktree add`
-では worktree に転写されない。overlay 不在の worktree では `kaji` CLI が
-`.kaji/config.toml` だけで動き、main 側で上書きしたマシン固有設定（`[execution]`
-等）が worktree 配下の実行に反映されない。
+`.kaji/config.local.toml` is gitignored, so `git worktree add` does not copy it
+into the worktree. In a worktree without the overlay, the `kaji` CLI works only
+from `.kaji/config.toml`, and the machine-specific settings overridden on main
+(`[execution]` and so on) do not apply to runs under the worktree.
 
-main の overlay が存在する場合のみ、worktree の `.kaji/`
-にシンボリックリンクで共有する:
+Only when main has an overlay, share it into the worktree's `.kaji/` with a
+symlink:
 
 ```bash
 if [ -f "$MAIN_REPO/.kaji/config.local.toml" ]; then
@@ -138,97 +148,104 @@ if [ -f "$MAIN_REPO/.kaji/config.local.toml" ]; then
 fi
 ```
 
-`-f` で再作成を許容（既存 symlink を上書き）。`.gitignore`
-に登録済みのパスなので worktree 側 git
-status には現れない。main に overlay が無い場合は何も起きない。
+`-f` allows re-creation (it overwrites an existing symlink). The path is in
+`.gitignore`, so it does not appear in the worktree's git status. If main has no
+overlay, nothing happens.
 
-### Step 3: Worktreeの確認
+### Step 3: Check the worktree
 
 ```bash
 git worktree list
 ```
 
-ワークツリーが正しく作成されたことを確認してください。
+Confirm that the worktree was created correctly.
 
-### Step 4: Issue本文にメタ情報を追記
+### Step 4: Add metadata to the Issue body
 
-Issue本文の先頭にWorktree情報を追記します。本文合成は kaji 内部の決定的な経路が担うため、エージェントは単一トークン引数を 3 つ渡すだけでよい（multi-line 本文を自前で組み立てない）:
+Add the worktree information to the top of the Issue body. A deterministic path
+inside kaji composes the body, so the agent only passes three single-token
+arguments (it does not build a multi-line body itself):
 
 ```bash
 WT_BASENAME=$(basename "$WT")
 ./scripts/kaji issue prepend-note [issue_id] --worktree "$WT_BASENAME" --branch "$BRANCH" --commit
 ```
 
-`./scripts/kaji issue prepend-note` は現在の Issue 本文を取得し、`> [!NOTE]`
-メタブロックと本文の間に **空行ちょうど 1 行** を保証して合成・更新する。blank
-line がエージェントではなく kaji 側の文字列リテラルに固定されるため、どのモデルでも blockquote と本文 heading が密着しない。`--commit`
-は github provider では silent に無視される（CLI 互換のため付与を維持）。
+`./scripts/kaji issue prepend-note` gets the current Issue body, guarantees
+**exactly one blank line** between the `> [!NOTE]` metadata block and the body,
+and updates it. The blank line is fixed as a string literal on the kaji side,
+not by the agent, so the blockquote and the body heading never stick together
+whatever the model. `--commit` is silently ignored by the github provider (it is
+kept for CLI compatibility).
 
-### Step 5: セットアップ完了報告
+### Step 5: Setup completion report
 
-Worktree 構築に成功した場合だけ、以下の形式で Issue にコメントを投稿し、同じ内容を stdout にも報告してください（`$PREFIX`
-/ `$BRANCH` / `$WT` / `$REMOTE` / `$BASE` / `$BASE_SHA` / `$LOCAL_AHEAD`
-の値で埋めること）。このコメントは PASS のときだけ投稿するため、`--verdict-step start --verdict-status PASS`
-を常に付ける（1 行目の verdict marker は `./scripts/kaji issue comment`
-が付与する。
-[shared-skill-rules.md § Verdict markers](../../../docs/dev/shared-skill-rules.md#verdict-markers)）。ABORT のときはコメントを投稿せず、verdict を stdout に出力して終了する。heredoc は quote しているため
-`$...` は展開されない。値に置き換えてから投稿すること。
+Only when the worktree setup succeeded, post a comment on the Issue in the
+following format and report the same content on stdout (fill in the values of
+`$PREFIX` / `$BRANCH` / `$WT` / `$REMOTE` / `$BASE` / `$BASE_SHA` /
+`$LOCAL_AHEAD`). This comment is posted only on PASS, so always add
+`--verdict-step start --verdict-status PASS` (the verdict marker on line 1 is
+added by `./scripts/kaji issue comment`;
+[shared-skill-rules.md § Verdict markers](../../../docs/dev/shared-skill-rules.md#verdict-markers)).
+On ABORT, do not post a comment; print the verdict to stdout and end. The
+heredoc is quoted, so `$...` is not expanded. Replace them with the values
+before posting.
 
 ```bash
 ./scripts/kaji issue comment [issue_id] --commit \
   --verdict-step start --verdict-status PASS \
   --body-file - <<'EOF'
-## Worktree セットアップ完了
+## Worktree setup complete
 
-| 項目 | 値 |
-|------|-----|
+| Item | Value |
+|------|-------|
 | Issue | [issue_ref] |
-| ブランチ | $BRANCH |
-| ディレクトリ | ../$(basename "$WT") |
-| 基点 | $REMOTE/$BASE（$BASE_SHA） |
-| dependency state | worktree-local setup 完了 |
-| config overlay | シンボリックリンク作成済み / 不要（main に未配置） |
-| メタ情報 | Issue本文に追記済み |
+| Branch | $BRANCH |
+| Directory | ../$(basename "$WT") |
+| Base | $REMOTE/$BASE ($BASE_SHA) |
+| Dependency state | worktree-local setup done |
+| Config overlay | symlink created / not needed (none on main) |
+| Metadata | added to the Issue body |
 
-（`LOCAL_AHEAD` が 0 でない場合のみ追記）
-> 注意: ローカル `$BASE` に `$REMOTE/$BASE` へ未 push の commit が $LOCAL_AHEAD 件あります。
-> これらは worktree の基点に含まれていません。
+(Add only when `LOCAL_AHEAD` is not 0)
+> Note: the local `$BASE` has $LOCAL_AHEAD commits not pushed to `$REMOTE/$BASE`.
+> They are not included in the worktree base.
 
-### 次のステップ
+### Next steps
 
-このタスクに関する今後のコマンドは、すべて以下のディレクトリ内で実行してください:
+Run every later command for this task inside the following directory:
 
 cd ../$(basename "$WT")
 
-### クリーンアップ（作業完了後）
+### Cleanup (after the work is done)
 
-作業が完了したら `/issue-close [issue_id]` を実行してください。
+When the work is done, run `/issue-close [issue_id]`.
 
-(末尾に、下記「Verdict 出力」で返す内容と同じ verdict block を `---VERDICT---` / `---END_VERDICT---` で囲んで付ける)
+(At the end, add the same verdict block as the one returned in "Verdict output" below, enclosed in `---VERDICT---` / `---END_VERDICT---`)
 EOF
 ```
 
-## Verdict 出力
+## Verdict output
 
-実行完了後、以下の形式で verdict を出力すること:
+After it finishes, output the verdict in the following format:
 
 ```
 ---VERDICT---
 status: PASS
 reason: |
-  Worktree 構築成功
+  Worktree setup succeeded
 evidence: |
-  fetch 後の $REMOTE/$BASE（$BASE_SHA）を基点に worktree 作成、worktree-local dependency setup 済み
+  Created the worktree from $REMOTE/$BASE ($BASE_SHA) after the fetch; worktree-local dependency setup done
 suggestion: |
 ---END_VERDICT---
 ```
 
-**重要**: verdict は **stdout にそのまま出力**
-すること。Issue コメントや Issue 本文更新とは別に、最終的な verdict ブロックは stdout に残す。
+**Important**: output the verdict **to stdout as is**. Apart from the Issue
+comment and the Issue body update, leave the final verdict block on stdout.
 
-### status の選択基準
+### Choosing the status
 
-| status | 条件                                                                                                                                                                                 |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| PASS   | Worktree 構築成功                                                                                                                                                                    |
-| ABORT  | 構築失敗（Step 2 の `# kaji-issue-start-worktree` block の非ゼロ終了: `git fetch` 失敗、`$REMOTE/$BASE` の未解決・FETCH_HEAD との不一致を含む） / 第 2 引数（旧 `prefix`）が渡された |
+| status | Condition                                                                                                                                                                                                                   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PASS   | Worktree setup succeeded                                                                                                                                                                                                    |
+| ABORT  | Setup failed (non-zero exit of the `# kaji-issue-start-worktree` block in Step 2: including a `git fetch` failure, `$REMOTE/$BASE` unresolved or not matching FETCH_HEAD) / a second argument (the old `prefix`) was passed |

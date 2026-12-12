@@ -18,6 +18,20 @@ starter です。
    を 1 回実行します。GitHub の label は **Use this template**
    で複製されず、`issue-create` はこのコマンドが作る `type:*`
    label を付けて起票します。再実行しても安全です。
+7. 必要なら `.kaji/config.toml` の `[output] language`（既定
+   `en`）を、agent が Issue コメント・PR 本文・設計書を書く言語（例:
+   `ja`）に設定します。
+
+agent への指示は `AGENTS.md` だけに置きます。Claude
+Code は v2.1.277 以降（Amazon
+Bedrock や telemetry 無効などの一部 session は v2.1.281 以降）で `AGENTS.md`
+を読みます。既定の Project
+instructions 設定（`claude-md-or-agents-md`）では、作業 folder かその上位に
+`CLAUDE.md` があると `AGENTS.md` を読まないため、`CLAUDE.md`
+を追加しないでください（または `/config` で `claude-md-and-agents-md`
+を選びます）。詳細は kaji の
+[Prerequisites](https://github.com/apokamo/kaji/blob/v0.29.0/README.md#prerequisites)
+を参照してください。
 
 未変更の `starter-app` でも `npm run dev`、`npm run build`、`npm start`
 が動作します。kaji は常に `./scripts/kaji` から起動してください。

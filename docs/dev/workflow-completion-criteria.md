@@ -8,13 +8,16 @@ checks.
 
 ## Verification timing format
 
-The `### ワークフロー完了後の確認項目` subsection may end with a
-`#### 確認できる時期` heading, and a follow-up Issue carries the same content
-under `## 確認できる時期`. `issue-close` copies the parent's lines into the
-follow-up. Write one condition per bullet; multiple bullets must all hold (AND).
-A trailing full-width parenthetical `（…）` is a note and is not evaluated. Use
-`- 即時` when nothing needs to wait. Keep the Japanese keywords verbatim: watch
-tooling parses them.
+The `### Post-workflow checks` subsection may end with a
+`#### When it can be checked` heading, and a follow-up Issue carries the same
+content under `## When it can be checked`. Existing Issues that use the Japanese
+headings from before the skills were translated
+(`### ワークフロー完了後の確認項目` / `#### 確認できる時期`) are still read and
+are not rewritten. `issue-close` copies the parent's lines into the follow-up.
+Write one condition per bullet; multiple bullets must all hold (AND). A trailing
+full-width parenthetical `（…）` is a note and is not evaluated. Use `- 即時`
+when nothing needs to wait. Keep the Japanese keywords of the lines verbatim in
+every output language: watch tooling parses them.
 
 | Line                          | The time has come when                                               |
 | ----------------------------- | -------------------------------------------------------------------- |
@@ -37,8 +40,21 @@ tooling parses them.
   reason instead of defaulting to `即時`.
 
 ```markdown
-## 確認できる時期
+## When it can be checked
 
 - release: v1.2.0 の後
 - close: #123 の close の後（after the monitoring skill is installed）
 ```
+
+## Follow-up markers
+
+`issue-close` prevents duplicate follow-up Issues with a
+`<!-- kaji-follow-up-issue: <issue-id> -->` marker in the parent body and a
+`<!-- kaji-follow-up-parent: <parent issue_ref> -->` marker on line 1 of the
+follow-up body. A marker is only a line that is the marker and nothing else:
+lines that contain the same string as part of a table, inline code, or prose,
+lines whose ID is not digits, and lines containing a CR inside the line are not
+counted. Only the CR at the end of each line is removed before comparing, so
+CRLF bodies are accepted. A referenced follow-up is reused only while it is open
+and its title and parent marker match; otherwise `issue-close` returns `ABORT`
+without closing the parent.

@@ -198,7 +198,7 @@ export function verifyTemplateIdentity(
   }
 }
 
-const LABEL_SETUP_REFERENCE = /^> \*\*参照\*\*: `([^`]+)`/m;
+const LABEL_SETUP_REFERENCE = /^> \*\*Reference\*\*: `([^`]+)`/m;
 const CODE_CELL = /^`([^`]+)`$/;
 
 /**
@@ -253,7 +253,7 @@ export function verifyLabelSetupContract(
       `issue-create references ${reference}, but the labels come from ${labelScript.path}`,
     );
   }
-  const start = issueCreateSkill.indexOf("## type → ラベル マッピング");
+  const start = issueCreateSkill.indexOf("## type → label mapping");
   if (start === -1) {
     throw new Error("issue-create has no type → label mapping table");
   }

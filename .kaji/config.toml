@@ -6,6 +6,12 @@ skill_dir = ".claude/skills"
 default_timeout = 2400
 agent_runner = "headless"
 
+[output]
+# Language of agent artifacts (Issue / PR text, design documents, verdict
+# text). BCP 47 style tag; for example set "ja" for Japanese. Reports the kaji
+# harness writes itself are always in English.
+language = "en"
+
 [provider]
 type = "github"
 

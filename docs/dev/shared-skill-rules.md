@@ -49,6 +49,17 @@ findings and the fix are reported, not judged. From the second `BACK` on,
 back for, and `issue-design`, `issue-implement`, and `i-doc-update` answer a
 final-check send-back with a disposition table.
 
+## Output language
+
+Skills are written in English. Human-readable output (Issue and PR text,
+comments, design documents, and verdict `reason` / `evidence` / `suggestion`
+text) follows `[output] language` in `.kaji/config.toml` (`en` by default), read
+with `./scripts/kaji config output-language`. Machine-matched tokens such as
+verdict markers, `---VERDICT---` blocks, follow-up markers, the check-timing
+lines, and the `- **Route**:` line (existing comments may have `- **経路**:`;
+skills read both) are never translated. The source of truth is
+`.claude/skills/_shared/output-language.md`.
+
 ## Verdict markers
 
 Judgment comments carry a first-line marker

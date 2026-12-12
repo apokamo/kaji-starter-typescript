@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -124,5 +125,45 @@ test(
         "---\nname: issue-close\ndescription: wrong\n---\n",
       ),
     ).toThrow(/frontmatter/i);
+  },
+);
+
+test(
+  "keeps agent instructions only in AGENTS.md and English output by default",
+  { tags: ["small"] },
+  () => {
+    expect(existsSync("AGENTS.md")).toBe(true);
+    for (const legacy of [
+      "CLAUDE.md",
+      "CLAUDE.local.md",
+      ".claude/CLAUDE.md",
+    ]) {
+      expect(existsSync(legacy)).toBe(false);
+    }
+    for (const script of [
+      "scripts/check-doc-links.ts",
+      "scripts/verify-repository.ts",
+    ]) {
+      expect(readFileSync(script, "utf8")).not.toContain('"CLAUDE.md"');
+    }
+    expect(readFileSync(".kaji/config.toml", "utf8")).toMatch(
+      /^\[output\]\n(?:#.*\n)*language = "en"$/m,
+    );
+  },
+);
+
+test(
+  "keeps the long-running acceptance time budget as one sum",
+  { tags: ["small"] },
+  () => {
+    const skill = readFileSync(".claude/skills/issue-design/SKILL.md", "utf8");
+    expect(skill).toContain("`I + V + N × A + P + R ≤ T`");
+    expect(skill).toContain(
+      "R = reserve time = `min(max(300 seconds, 0.1 × T), 0.25 × T)`",
+    );
+    // A line that starts with "+ " becomes a list item and drops the operator.
+    expect(skill).not.toMatch(
+      /^\s*[-+] upper limit on the number of acceptance runs/m,
+    );
   },
 );
