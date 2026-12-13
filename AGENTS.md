@@ -31,3 +31,5 @@ This file is the only agent instruction file of the repository (there is no
   They write human-readable output in the language of `[output] language` in
   `.kaji/config.toml`
   ([output-language.md](.claude/skills/_shared/output-language.md)).
+- Agent definitions: `.claude/agents/` (`kaji-code-reviewer` runs the
+  Pre-Handoff Review of `issue-implement`; other agents read it as the rubric).

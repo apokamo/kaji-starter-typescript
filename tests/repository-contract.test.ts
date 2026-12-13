@@ -13,6 +13,7 @@ import path from "node:path";
 import { expect, test } from "vitest";
 
 import {
+  verifyAgentReferences,
   verifyAgentSkillSymlink,
   verifyConsumerText,
   verifySkillMetadata,
@@ -165,5 +166,59 @@ test(
     expect(skill).not.toMatch(
       /^\s*[-+] upper limit on the number of acceptance runs/m,
     );
+  },
+);
+
+test(
+  "requires every agent definition that a skill references",
+  { tags: ["small"] },
+  () => {
+    const skills = [
+      {
+        filename: ".claude/skills/a/SKILL.md",
+        text: 'Launch with `subagent_type: "kaji-code-reviewer"`.',
+      },
+      {
+        filename: ".claude/skills/b/SKILL.md",
+        text: "Read `.claude/agents/other-reviewer.md` first.",
+      },
+    ];
+    const present = new Set([
+      ".claude/agents/kaji-code-reviewer.md",
+      ".claude/agents/other-reviewer.md",
+    ]);
+
+    expect(
+      verifyAgentReferences(skills, (filename) => present.has(filename)),
+    ).toEqual(["kaji-code-reviewer", "other-reviewer"]);
+
+    present.delete(".claude/agents/kaji-code-reviewer.md");
+    expect(() =>
+      verifyAgentReferences(skills, (filename) => present.has(filename)),
+    ).toThrow(
+      "Agent definition referenced by .claude/skills/a/SKILL.md is missing: .claude/agents/kaji-code-reviewer.md",
+    );
+  },
+);
+
+test(
+  "ships the agent definitions referenced by the bundled skills",
+  { tags: ["small"] },
+  () => {
+    const reference = readFileSync(
+      ".claude/skills/issue-implement/references/pre-handoff-review.md",
+      "utf8",
+    );
+    expect(
+      verifyAgentReferences(
+        [{ filename: "pre-handoff-review.md", text: reference }],
+        existsSync,
+      ),
+    ).toEqual(["kaji-code-reviewer"]);
+    const agent = readFileSync(".claude/agents/kaji-code-reviewer.md", "utf8");
+    expect(agent).toMatch(/^---\nname: kaji-code-reviewer\n/);
+    expect(() =>
+      verifyConsumerText(".claude/agents/kaji-code-reviewer.md", agent),
+    ).not.toThrow();
   },
 );

@@ -6,6 +6,7 @@ import { parse } from "yaml";
 
 import {
   verifyActionReferences,
+  verifyAgentReferences,
   verifyAgentSkillSymlink,
   verifyConsumerText,
   verifyLabelSetupContract,
@@ -98,6 +99,15 @@ for (const name of readdirSync(".claude/skills")) {
     if (name !== "_shared") throw error;
   }
 }
+const skillDocuments = readdirSync(".claude/skills", { recursive: true })
+  .filter(
+    (entry): entry is string =>
+      typeof entry === "string" && entry.endsWith(".md"),
+  )
+  .map((entry) => path.join(".claude/skills", entry))
+  .filter((filename) => lstatSync(filename).isFile())
+  .map((filename) => ({ filename, text: readFileSync(filename, "utf8") }));
+verifyAgentReferences(skillDocuments, existsSync);
 verifyLabelSetupContract(
   readFileSync(".claude/skills/issue-create/SKILL.md", "utf8"),
   existsSync,
@@ -112,6 +122,7 @@ const consumerRoots = [
   "AGENTS.md",
   "docs",
   ".claude/skills",
+  ".claude/agents",
 ];
 for (const root of consumerRoots) {
   const candidates = lstatSync(root).isDirectory()

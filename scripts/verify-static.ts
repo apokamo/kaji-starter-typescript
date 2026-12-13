@@ -272,3 +272,37 @@ export function verifyLabelSetupContract(
     );
   }
 }
+
+const AGENT_DEFINITION_PATH = /\.claude\/agents\/([A-Za-z0-9_-]+)\.md\b/g;
+const AGENT_SUBAGENT_TYPE = /subagent_type:\s*"([A-Za-z0-9_-]+)"/g;
+
+/**
+ * Require every agent definition that a skill references — either as the
+ * path `.claude/agents/<name>.md` or as `subagent_type: "<name>"` — to exist
+ * as `.claude/agents/<name>.md`. Returns the referenced agent names.
+ */
+export function verifyAgentReferences(
+  skills: ReadonlyArray<{ filename: string; text: string }>,
+  pathExists: (filename: string) => boolean,
+): string[] {
+  const referenced = new Map<string, string>();
+  for (const { filename, text } of skills) {
+    for (const pattern of [AGENT_DEFINITION_PATH, AGENT_SUBAGENT_TYPE]) {
+      for (const match of text.matchAll(pattern)) {
+        const name = match[1];
+        if (name !== undefined && !referenced.has(name)) {
+          referenced.set(name, filename);
+        }
+      }
+    }
+  }
+  for (const [name, filename] of referenced) {
+    const definition = `.claude/agents/${name}.md`;
+    if (!pathExists(definition)) {
+      throw new Error(
+        `Agent definition referenced by ${filename} is missing: ${definition}`,
+      );
+    }
+  }
+  return [...referenced.keys()].sort();
+}

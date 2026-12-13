@@ -28,8 +28,8 @@ wheels = [
 
 [[package]]
 name = "kaji"
-version = "0.29.0"
-source = { git = "https://github.com/apokamo/kaji.git?tag=v0.29.0#91b3303c157f7bfb5ddf4a6a69fd1a95d4d21fb4" }
+version = "0.30.0"
+source = { git = "https://github.com/apokamo/kaji.git?tag=v0.30.0#ab269c678f1e1e0c73891a44833734fecb50d1f9" }
 dependencies = [
     { name = "jq" },
     { name = "pydantic" },
@@ -104,7 +104,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "kaji", git = "https://github.com/apokamo/kaji.git?tag=v0.29.0" }]
+requires-dist = [{ name = "kaji", git = "https://github.com/apokamo/kaji.git?tag=v0.30.0" }]
 
 [[package]]
 name = "typing-extensions"
