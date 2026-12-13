@@ -121,6 +121,87 @@ test(
   },
 );
 
+const RENDERED_HEADINGS: readonly {
+  markdown: string;
+  anchors: string[];
+  wrong?: string;
+}[] = [
+  { markdown: "# foo_bar_\n", anchors: ["foo_bar_"], wrong: "foo_bar" },
+  {
+    markdown: "# [Hello][ref]\n\n[ref]: target\n",
+    anchors: ["hello"],
+    wrong: "helloref",
+  },
+  {
+    markdown: "# Hello <!-- comment --> world\n",
+    anchors: ["hello--world"],
+    wrong: "hello----comment----world",
+  },
+  {
+    markdown: "# &copy; &eacute; &#x1F600;\n",
+    anchors: ["-é-"],
+    wrong: "copy-eacute-",
+  },
+  { markdown: "- > ## Quoted\n", anchors: ["quoted"] },
+  {
+    markdown: "    ```\n# Real heading\n    ```\n",
+    anchors: ["real-heading"],
+  },
+  {
+    markdown: "First\nsecond\n---\n",
+    anchors: ["firstsecond"],
+    wrong: "first-second",
+  },
+  { markdown: "> para\nlazy\n> ---\n", anchors: ["paralazy"] },
+  {
+    markdown: "# a <script>x</script> b\n",
+    anchors: ["a-scriptxscript-b"],
+    wrong: "a-x-b",
+  },
+  {
+    markdown: "<h2>Raw <em>html</em> &amp; heading</h2>\n\n# After\n",
+    anchors: ["raw-html--heading", "after"],
+  },
+];
+
+test(
+  "derives anchors from the rendered Markdown like kaji",
+  { tags: ["small"] },
+  () => {
+    for (const { markdown, anchors } of RENDERED_HEADINGS) {
+      expect(headingAnchors(markdown), markdown).toEqual(anchors);
+    }
+  },
+);
+
+test(
+  "accepts rendered anchors and rejects approximations of them",
+  { tags: ["medium"] },
+  () => {
+    const root = mkdtempSync(path.join(tmpdir(), "doc-links-"));
+    try {
+      for (const [index, entry] of RENDERED_HEADINGS.entries()) {
+        const source = path.join(root, `case-${index}.md`);
+        const body = [entry.markdown, ""];
+        for (const anchor of entry.anchors) body.push(`[valid](#${anchor})`);
+        if (entry.wrong !== undefined) body.push(`[invalid](#${entry.wrong})`);
+        writeFileSync(source, body.join("\n"));
+        const lines = body.join("\n").split("\n");
+
+        expect(checkFileLinks(source), entry.markdown).toEqual(
+          entry.wrong === undefined
+            ? []
+            : [
+                `${source}:${lines.length}: missing anchor '${entry.wrong}' in ${source}`,
+              ],
+        );
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
 test(
   "checks links against headings in comments, quotes and escapes",
   { tags: ["medium"] },
