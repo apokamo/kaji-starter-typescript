@@ -61,6 +61,102 @@ test(
 );
 
 test(
+  "reads headings inside containers and skips HTML blocks",
+  { tags: ["small"] },
+  () => {
+    const content = [
+      "<!--",
+      "# Ghost",
+      "-->",
+      "",
+      "> ## Quoted",
+      "",
+      "> ```bash",
+      "> # comment in a quoted fence",
+      "> ```",
+      "",
+      "- # List heading",
+      "",
+      "  ```sh",
+      "  # comment in a list fence",
+      "  ```",
+      "",
+      "- Setext in item",
+      "  ---",
+      "",
+      "- Not a setext heading",
+      "---",
+      "",
+      "<div>",
+      "# Inside an HTML block",
+      "</div>",
+      "",
+      "1. One",
+      "   1. Two",
+      "      ### Deep heading",
+    ].join("\n");
+
+    expect(headingAnchors(content)).toEqual([
+      "quoted",
+      "list-heading",
+      "setext-in-item",
+      "deep-heading",
+    ]);
+  },
+);
+
+test(
+  "keeps backslash-escaped punctuation in heading text",
+  { tags: ["small"] },
+  () => {
+    expect(
+      headingAnchors(
+        [
+          "# foo\\_bar\\_",
+          "# \\*not emphasis\\* \\[x](y) \\<b\\>",
+          "# Code `a\\_b` stays",
+        ].join("\n"),
+      ),
+    ).toEqual(["foo_bar_", "not-emphasis-xy-b", "code-a_b-stays"]);
+  },
+);
+
+test(
+  "checks links against headings in comments, quotes and escapes",
+  { tags: ["medium"] },
+  () => {
+    const root = mkdtempSync(path.join(tmpdir(), "doc-links-"));
+    try {
+      const source = path.join(root, "source.md");
+      writeFileSync(
+        source,
+        [
+          "<!--",
+          "# Ghost",
+          "-->",
+          "",
+          "> ## Quoted",
+          "",
+          "# foo\\_bar\\_",
+          "",
+          "- [comment heading](#ghost)",
+          "- [quoted heading](#quoted)",
+          "- [escaped heading](#foo_bar_)",
+          "- [escape dropped](#foo_bar)",
+        ].join("\n"),
+      );
+
+      expect(checkFileLinks(source)).toEqual([
+        `${source}:9: missing anchor 'ghost' in ${source}`,
+        `${source}:12: missing anchor 'foo_bar' in ${source}`,
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
   "fails on heading anchors GitHub does not generate",
   { tags: ["medium"] },
   () => {
