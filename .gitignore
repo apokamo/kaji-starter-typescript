@@ -1,6 +1,5 @@
 .env
 .kaji/config.local.toml
-.kaji/artifacts/
 .kaji-artifacts/
 .serena/
 .tools/

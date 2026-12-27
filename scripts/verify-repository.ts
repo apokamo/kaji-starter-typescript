@@ -9,13 +9,11 @@ import {
   verifyAgentReferences,
   verifyAgentSkillSymlink,
   verifyConsumerText,
-  verifyLabelSetupContract,
   verifyPackagePolicy,
   verifyPythonToolchain,
   verifySkillMetadata,
   verifyTemplateIdentity,
 } from "./verify-static.ts";
-import { LABEL_SETUP_SCRIPT, WORKFLOW_LABELS } from "./setup-labels.ts";
 
 function readJson(filename: string): unknown {
   return JSON.parse(readFileSync(filename, "utf8"));
@@ -50,7 +48,7 @@ for (const [location, metadata] of Object.entries(lock.packages ?? {})) {
   }
 }
 
-const workflowRoot = ".kaji/wf/custom";
+const workflowRoot = ".kaji/wf";
 const workflowFiles = readdirSync(workflowRoot, { recursive: true })
   .filter(
     (entry): entry is string =>
@@ -58,8 +56,10 @@ const workflowFiles = readdirSync(workflowRoot, { recursive: true })
   )
   .map((entry) => path.join(workflowRoot, entry))
   .sort();
-if (workflowFiles.length !== 3)
-  throw new Error(`Expected 3 custom workflows, got ${workflowFiles.length}`);
+for (const name of ["dev.yaml", "docs.yaml", "incident.yaml"]) {
+  if (!workflowFiles.includes(path.join(workflowRoot, "official", name)))
+    throw new Error(`Missing official workflow: ${name}`);
+}
 for (const filename of workflowFiles) {
   const source = readFileSync(filename, "utf8");
   const workflow = parse(source) as {
@@ -108,22 +108,9 @@ const skillDocuments = readdirSync(".claude/skills", { recursive: true })
   .filter((filename) => lstatSync(filename).isFile())
   .map((filename) => ({ filename, text: readFileSync(filename, "utf8") }));
 verifyAgentReferences(skillDocuments, existsSync);
-verifyLabelSetupContract(
-  readFileSync(".claude/skills/issue-create/SKILL.md", "utf8"),
-  existsSync,
-  {
-    path: LABEL_SETUP_SCRIPT,
-    labels: WORKFLOW_LABELS.map((label) => label.name),
-  },
-);
-const consumerRoots = [
-  "README.md",
-  "README.ja.md",
-  "AGENTS.md",
-  "docs",
-  ".claude/skills",
-  ".claude/agents",
-];
+// .claude and .kaji/docs hold kaji's own language-neutral assets, so only the
+// documents that this repository owns are checked for stale Python vocabulary.
+const consumerRoots = ["README.md", "README.ja.md", "AGENTS.md", "docs"];
 for (const root of consumerRoots) {
   const candidates = lstatSync(root).isDirectory()
     ? readdirSync(root, { recursive: true })

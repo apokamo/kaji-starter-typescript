@@ -1,0 +1,183 @@
+name: dev
+description: |
+  type:feature / type:bug / type:refactor 等の開発作業に対する series 自動選択の標準 workflow。
+  GitHub Issue から PR review / close まで進める。品質優先・担当の入れ替えはプロファイルで選ぶ
+  （kaji run --profile か .kaji/config.local.toml の [execution] profile。.kaji/config.toml の [profiles]）。
+  kaji-issue-create は事前に完了していることが前提。
+  review-ready が RETRY の場合は fix-ready で Issue 本文を修正してから再試行する。
+execution_policy: auto
+requires_provider: github
+
+cycles:
+  ready-review:
+    entry: review-ready
+    loop: [fix-ready, review-ready]
+    max_iterations: 3
+    on_exhaust: ABORT
+  design-review:
+    entry: review-design
+    loop: [fix-design, verify-design]
+    max_iterations: 3
+    on_exhaust: ABORT
+  code-review:
+    entry: review-code
+    loop: [fix-code, verify-code]
+    max_iterations: 3
+    on_exhaust: ABORT
+  implementation:
+    entry: implement
+    loop: [implement]
+    max_iterations: 3
+    on_exhaust: ABORT
+  pr-create:
+    entry: pr
+    loop: [pr]
+    max_iterations: 3
+    on_exhaust: ABORT
+  pr-review:
+    entry: review-poll
+    loop: [pr-fix, pr-verify]
+    max_iterations: 3
+    on_exhaust: ABORT
+
+steps:
+  - id: review-ready
+    skill: kaji-issue-review-ready
+    tier: check-strong
+    on:
+      PASS: start
+      RETRY: fix-ready
+      ABORT: end
+
+  - id: fix-ready
+    skill: kaji-issue-fix-ready
+    tier: create-strong
+    on:
+      PASS: review-ready
+      ABORT: end
+
+  - id: start
+    skill: kaji-issue-start
+    on:
+      PASS: design
+      ABORT: end
+
+  - id: design
+    skill: kaji-issue-design
+    tier: create-strong
+    on:
+      PASS: review-design
+      ABORT: end
+
+  - id: review-design
+    skill: kaji-issue-review-design
+    tier: check-strong
+    on:
+      PASS: baseline
+      RETRY: fix-design
+      ABORT: end
+
+  - id: fix-design
+    skill: kaji-issue-fix-design
+    tier: create-strong
+    resume: design
+    on:
+      PASS: verify-design
+      ABORT: end
+
+  - id: verify-design
+    skill: kaji-issue-verify-design
+    tier: check-strong
+    on:
+      PASS: baseline
+      RETRY: fix-design
+      ABORT: end
+
+  - id: baseline
+    skill: kaji-baseline-precheck
+    timeout: 1800
+    on:
+      PASS: implement
+      ABORT: end
+
+  - id: implement
+    skill: kaji-issue-implement
+    tier: create-strong
+    timeout: 6000
+    on:
+      PASS: review-code
+      RETRY: implement
+      BACK: design
+      ABORT: end
+
+  - id: review-code
+    skill: kaji-issue-review-code
+    tier: check-strong
+    on:
+      PASS: pr
+      RETRY: fix-code
+      BACK: design
+      BACK_IMPLEMENT: implement
+      ABORT: end
+
+  - id: fix-code
+    skill: kaji-issue-fix-code
+    tier: create-strong
+    timeout: 3600
+    on:
+      PASS: verify-code
+      ABORT: end
+
+  - id: verify-code
+    skill: kaji-issue-verify-code
+    tier: check-strong
+    on:
+      PASS: pr
+      RETRY: fix-code
+      ABORT: end
+
+  - id: pr
+    skill: kaji-i-pr
+    tier: routine
+    on:
+      PASS: review-poll
+      RETRY: pr
+      ABORT: end
+
+  - id: review-poll
+    exec: [kaji, pr, review-poll]
+    on:
+      PASS: close
+      RETRY: pr-fix
+      BACK_FALLBACK: review
+      ABORT: end
+
+  - id: review
+    skill: kaji-review
+    tier: check-strong
+    on:
+      PASS: close
+      RETRY: pr-fix
+      ABORT: end
+
+  - id: pr-fix
+    skill: kaji-pr-fix
+    tier: create-strong
+    on:
+      PASS: pr-verify
+      ABORT: end
+
+  - id: pr-verify
+    skill: kaji-pr-verify
+    tier: check-standard
+    on:
+      PASS: close
+      RETRY: pr-fix
+      ABORT: end
+
+  - id: close
+    skill: kaji-issue-close
+    tier: routine
+    on:
+      PASS: end
+      ABORT: end

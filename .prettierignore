@@ -1,0 +1,5 @@
+# Unmodified copies of the assets that kaji ships
+.agents/skills/
+.claude/
+.kaji/docs/
+.kaji/wf/official/

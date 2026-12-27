@@ -13,6 +13,7 @@ export const DOC_ROOTS = [
   "docs",
   ".claude/skills",
   ".claude/agents",
+  ".kaji/docs",
 ] as const;
 
 const EXTERNAL_PREFIXES = ["https://", "http://", "mailto:", "tel:", "ftp://"];

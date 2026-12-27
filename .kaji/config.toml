@@ -1,10 +1,44 @@
 [paths]
-artifacts_dir = ".kaji/artifacts"
+artifacts_dir = ".kaji-artifacts"
 skill_dir = ".claude/skills"
 
 [execution]
 default_timeout = 2400
+# Repository default profile (see [profiles] below). Set a personal choice in
+# .kaji/config.local.toml, or pass `kaji run --profile <name>` for one run.
+profile = "claude-only"
 agent_runner = "headless"
+
+# Profiles map the tier that a workflow step declares to agent / model / effort.
+# default, claude-only, and codex-only have the values of kaji v0.33.0; thorough
+# is the quality-first setup with Claude Code only.
+[profiles.default.tiers]
+create-strong   = { agent = "claude", model = "opus", effort = "high" }
+create-standard = { agent = "claude", model = "opus", effort = "medium" }
+check-strong    = { agent = "codex", model = "gpt-6.3-astra", effort = "medium" }
+check-standard  = { agent = "codex", model = "gpt-6.1-sol", effort = "medium" }
+routine         = { agent = "codex", model = "gpt-6.1-terra", effort = "medium" }
+
+[profiles.claude-only.tiers]
+create-strong   = { agent = "claude", model = "opus", effort = "high" }
+create-standard = { agent = "claude", model = "opus", effort = "medium" }
+check-strong    = { agent = "claude", model = "opus", effort = "high" }
+check-standard  = { agent = "claude", model = "opus", effort = "medium" }
+routine         = { agent = "claude", model = "sonnet", effort = "medium" }
+
+[profiles.codex-only.tiers]
+create-strong   = { agent = "codex", model = "gpt-6-astra", effort = "high" }
+create-standard = { agent = "codex", model = "gpt-6-astra", effort = "high" }
+check-strong    = { agent = "codex", model = "gpt-6-astra", effort = "high" }
+check-standard  = { agent = "codex", model = "gpt-6-astra", effort = "medium" }
+routine         = { agent = "codex", model = "gpt-6.1-terra", effort = "medium" }
+
+[profiles.thorough.tiers]
+create-strong   = { agent = "claude", model = "opus", effort = "xhigh" }
+create-standard = { agent = "claude", model = "opus", effort = "high" }
+check-strong    = { agent = "claude", model = "opus", effort = "high" }
+check-standard  = { agent = "claude", model = "opus", effort = "high" }
+routine         = { agent = "claude", model = "sonnet", effort = "medium" }
 
 [output]
 # Language of agent artifacts (Issue / PR text, design documents, verdict

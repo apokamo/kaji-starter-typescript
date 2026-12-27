@@ -6,6 +6,6 @@ English as the source and update the Japanese counterpart in the same change.
 
 Internal refactors that preserve those contracts do not require artificial
 documentation churn. `make verify-docs` checks README files, agent instructions,
-`docs/`, consumer skills, and `.claude/agents/` for broken local links and for
-`#fragment` links (in the same file or to another Markdown file) that match no
-heading anchor GitHub generates for the target.
+`docs/`, skills, `.claude/agents/`, and `.kaji/docs/` for broken local links and
+for `#fragment` links (in the same file or to another Markdown file) that match
+no heading anchor GitHub generates for the target.

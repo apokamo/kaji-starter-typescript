@@ -1,50 +1,64 @@
 # kaji workflow
 
-The repository owns three workflows under `.kaji/wf/custom/`: GitHub dev,
-dev-thorough, and docs. The two development workflows retain the
-`review-design -> baseline -> implement` topology and execute
-`node scripts/baseline-precheck.ts` directly.
-
 Run GitHub development with:
 
 ```bash
-./scripts/kaji run .kaji/wf/custom/dev/dev.yaml <issue-id>
+./scripts/kaji run .kaji/wf/official/dev.yaml <issue-id>
 ```
 
-The optional upstream `review-poll` step is not bundled; teams with an external
-review bot may add it, must also port the upstream `issue-close` Step 2.5
-approval-evidence check, and must re-run `make validate-workflows`.
+| Workflow                          | Use for                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `.kaji/wf/official/dev.yaml`      | Standard development: Issue, design, implementation, reviews, PR, close |
+| `.kaji/wf/official/docs.yaml`     | Docs-only changes                                                       |
+| `.kaji/wf/official/incident.yaml` | Optional failure investigation, started by `/kaji-incident-cycle`       |
 
-## Workflow provenance
+After the PR is created, `review-poll` waits for a Codex auto-review. Without
+that bot it returns `BACK_FALLBACK` after about a minute, and `/kaji-review`
+reviews the PR.
 
-The custom workflows were derived from the managed Python starter at commit
-`dd80139b7dff3df190c0dabf8279fc6c59b881b4`. Release synchronization compares
-them with kaji `v0.30.0`, resolved as
-`ab269c678f1e1e0c73891a44833734fecb50d1f9`.
+## Profiles
 
-The intentional TypeScript differences are:
+The official steps declare only a `tier`. `[profiles]` in `.kaji/config.toml`
+maps each tier to agent, model, and effort.
 
-- executable workflows are consumer-owned under `.kaji/wf/custom/`;
-- the two development workflows retain the upstream step IDs and topology but
-  use the agentless TypeScript baseline command
-  `node scripts/baseline-precheck.ts`;
-- `issue-start` stays an agent skill that performs worktree-local `make setup`
-  before baseline, instead of upstream's `exec_script` entry, which links the
-  worktree `.venv` to the main checkout and runs no setup;
-- the optional `review-poll` step is omitted until an external review bot is
-  configured;
-- all kaji commands use the project-local `./scripts/kaji` wrapper, which also
-  exposes `series-generate` and `watch-labels` without direct Python module
-  invocation;
-- steps keep explicit `agent` / `model` / `effort` instead of upstream's `tier:`
-  declarations, so no `[profiles]` table is required and `dev-thorough.yaml`
-  stays the quality-first variant; and
-- `.kaji/config.toml` declares `[output] language = "en"` explicitly, matching
-  the English README, `AGENTS.md`, and docs.
+| Profile                     | Setup                                                    |
+| --------------------------- | -------------------------------------------------------- |
+| `claude-only` (the default) | Claude Code for every step                               |
+| `codex-only`                | Codex for every step                                     |
+| `default`                   | Claude Code creates, Codex reviews                       |
+| `thorough`                  | Claude Code for every step, with higher effort to create |
 
-During a managed-starter update, record whether each upstream workflow change is
-ported into these files, absorbed by the pinned kaji release, or intentionally
-not applicable.
+Choose one with `./scripts/kaji run ... --profile <name>`, or with
+`[execution] profile` in `.kaji/config.local.toml` (only you) or
+`.kaji/config.toml` (everyone).
+`./scripts/kaji validate --show-resolved .kaji/wf/official/dev.yaml` prints the
+result.
+
+## Official and own assets
+
+`.kaji/wf/official/`, the official skills in `.claude/skills/`,
+`.claude/agents/`, and `.kaji/docs/` are unmodified copies of the assets of the
+pinned kaji (`v0.33.0`, resolved as `426d4def5aff478f3e2f85ae1b2cd3a3c8003689`).
+They are language-neutral: they read the tests, the commit gate, and the
+worktree preparation of this repository from the Development procedures in
+[AGENTS.md](../../AGENTS.md). Change those lines, not the skills, when you
+change a gate.
+
+What this starter adds:
+
+- `./scripts/kaji` runs the project-local kaji. It also exposes
+  `series-generate` for `/kaji-series-create`, the one bundled skill that is not
+  part of kaji's official set;
+- the `baseline` step returns `not_applicable`, because it measures only a
+  Python test suite. The `commit` gate then runs as is, so a test that already
+  fails stops the implementation at its first gate; and
+- to change the steps, copy an official workflow to
+  `.kaji/wf/custom/<category>/`, set `name:` to the new file stem, and run
+  `make validate-workflows`. See
+  [workflow-authoring.md](../../.kaji/docs/dev/workflow-authoring.md).
+
+The records below describe the synchronization with each kaji release. Until
+v0.30.0 the starter shipped adapted copies under other names.
 
 ## v0.20.1 synchronization record
 
@@ -179,3 +193,20 @@ the starter-fix Issues #651 and #652.
 | Absorbed       | `kaji watch send-continue` and the shared continue ledger (#661), Herdr runner provider-error recovery (#661), stale `HERDR_PANE_ID` diagnosis (#659), and the terminal recorder `recording` state documentation (#648)                                                                                             | The pinned CLI supplies them; no starter-owned code is copied.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Not applicable | `/maintainer-sweep` and its `python -m kaji_harness.scripts.maintainer_sweep` script (#546), including its wording in the follow-up Issue template and completion criteria                                                                                                                                          | Not bundled: the starter ships no watching skill and no direct Python module invocation, so follow-up Issues keep the manual close policy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Not applicable | `watch-triage` permission-screen handoff (#656), `herdr-kaji-launch` stale pane check (#659), the `starter-fix` managed label (#645), incident closing after handoff (#653), the Python Starter guide and starter-sync runbook (#650), ADR 007 and CLI guides, design documents, series plans, tests, and CHANGELOG | Not bundled in the starter or maintainer-only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+## v0.31.0 through v0.33.0 synchronization record
+
+kaji v0.31.0, v0.32.0, and v0.33.0 were synchronized together as one batch from
+the `kaji-v0.30.0` snapshot.
+
+| Classification | Change                                                                                                                                                 | Starter decision                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ported         | The project-local kaji dependency                                                                                                                      | Pin `tools/kaji` to `v0.33.0` and refresh its lockfile.                                                                                                                                             |
+| Ported         | v0.31.0 breaking: `kaji-` skill names and procedures from `AGENTS.md` (#669)                                                                           | Add the Development procedures to `AGENTS.md`; drop every adapted skill copy.                                                                                                                       |
+| Ported         | Official assets shipped in the kaji package (#670, #584)                                                                                               | Take skills, agent definitions, `.kaji/docs/`, and `.kaji/wf/official/` unmodified, so that `kaji init` treats a clone as adopted. Exclude them from Prettier and from the Python-vocabulary check. |
+| Ported         | Tiered official workflows (#612, not applied before) and the profile template (#674)                                                                   | Add `[profiles]` with `claude-only` as the default. `thorough` replaces `dev-thorough.yaml`, and profiles replace `scripts/set-agent.ts`.                                                           |
+| Ported         | `kaji init --setup-labels` (#584) and `kaji doctor` (#671)                                                                                             | Replace `scripts/setup-labels.ts`; the command also creates the incident labels.                                                                                                                    |
+| Ported         | `baseline` returns `not_applicable` without a Python test suite (#669)                                                                                 | Remove `scripts/baseline-precheck.ts` and `scripts/baseline-core.ts`.                                                                                                                               |
+| Ported         | `kaji close` updates the `state:*` labels itself (#721)                                                                                                | Remove the `watch-labels` entry of `./scripts/kaji`.                                                                                                                                                |
+| Absorbed       | All other CLI and harness changes, such as `gh` time limits (#783), `kaji issue create-pr` (#815), `resolve-pr` (#816), and `kaji close finish` (#767) | The pinned CLI supplies them.                                                                                                                                                                       |
+| Not applicable | `herdr_workspace` (#705), `kaji watch`, `dev-small`, maintainer, release, and starter-sync skills, upstream documentation, tests, and CHANGELOG        | Not part of the official set or maintainer-only.                                                                                                                                                    |

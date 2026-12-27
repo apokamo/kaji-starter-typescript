@@ -1,0 +1,145 @@
+name: docs
+description: |
+  type:docs 作業に対する series 自動選択の標準 workflow。
+  GitHub Issue から docs 更新、PR review、close まで進める。品質優先・担当の入れ替えはプロファイルで選ぶ
+  （kaji run --profile か .kaji/config.local.toml の [execution] profile。.kaji/config.toml の [profiles]）。
+  kaji-issue-create は事前に完了していることが前提。
+  PR 作成後、review-poll / pr-fix / pr-verify / kaji-issue-close まで実行する。
+execution_policy: auto
+requires_provider: github
+
+cycles:
+  ready-review:
+    entry: review-ready
+    loop: [fix-ready, review-ready]
+    max_iterations: 3
+    on_exhaust: ABORT
+  doc-review:
+    entry: doc-review
+    loop: [doc-fix, doc-verify]
+    max_iterations: 3
+    on_exhaust: ABORT
+  final-check:
+    entry: final-check
+    loop: [final-check]
+    max_iterations: 3
+    on_exhaust: ABORT
+  pr-create:
+    entry: pr
+    loop: [pr]
+    max_iterations: 3
+    on_exhaust: ABORT
+  pr-review:
+    entry: review-poll
+    loop: [pr-fix, pr-verify]
+    max_iterations: 3
+    on_exhaust: ABORT
+
+steps:
+  - id: review-ready
+    skill: kaji-issue-review-ready
+    tier: check-strong
+    on:
+      PASS: start
+      RETRY: fix-ready
+      ABORT: end
+
+  - id: fix-ready
+    skill: kaji-issue-fix-ready
+    tier: create-strong
+    on:
+      PASS: review-ready
+      ABORT: end
+
+  - id: start
+    skill: kaji-issue-start
+    on:
+      PASS: doc-update
+      ABORT: end
+
+  - id: doc-update
+    skill: kaji-i-doc-update
+    tier: create-strong
+    on:
+      PASS: doc-review
+      ABORT: end
+
+  - id: doc-review
+    skill: kaji-i-doc-review
+    tier: check-strong
+    on:
+      PASS: final-check
+      RETRY: doc-fix
+      ABORT: end
+
+  - id: doc-fix
+    skill: kaji-i-doc-fix
+    tier: create-strong
+    resume: doc-update
+    on:
+      PASS: doc-verify
+      ABORT: end
+
+  - id: doc-verify
+    skill: kaji-i-doc-verify
+    tier: check-standard
+    resume: doc-review
+    on:
+      PASS: final-check
+      RETRY: doc-fix
+      ABORT: end
+
+  - id: final-check
+    skill: kaji-i-doc-final-check
+    tier: check-standard
+    on:
+      PASS: pr
+      RETRY: final-check
+      BACK: doc-update
+      ABORT: end
+
+  - id: pr
+    skill: kaji-i-pr
+    tier: routine
+    on:
+      PASS: review-poll
+      RETRY: pr
+      ABORT: end
+
+  - id: review-poll
+    exec: [kaji, pr, review-poll]
+    on:
+      PASS: close
+      RETRY: pr-fix
+      BACK_FALLBACK: review
+      ABORT: end
+
+  - id: review
+    skill: kaji-review
+    tier: check-strong
+    on:
+      PASS: close
+      RETRY: pr-fix
+      ABORT: end
+
+  - id: pr-fix
+    skill: kaji-pr-fix
+    tier: create-strong
+    on:
+      PASS: pr-verify
+      ABORT: end
+
+  - id: pr-verify
+    skill: kaji-pr-verify
+    tier: check-standard
+    on:
+      PASS: close
+      RETRY: pr-fix
+      ABORT: end
+
+  - id: close
+    skill: kaji-issue-close
+    tier: routine
+    on:
+      PASS: end
+      ABORT: end
